@@ -1,1 +1,162 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct Tarefa
+{
+    int id;
+    char descricao[100];
+    int concluida;
+
+    struct Tarefa *proximo;
+} Tarefa;
+
+void cadastrar(Tarefa **inicio, int *proximoId)
+{
+    Tarefa *nova = malloc(sizeof(Tarefa));
+    if (nova == NULL)
+    {
+        printf("Memoria insuficiente.\n");
+        return;
+    }
+    nova->id = (*proximoId)++;
+    nova->concluida = 0;
+    nova->proximo = NULL;
+
+    printf("Descricao: ");
+    if (fgets(nova->descricao, sizeof nova->descricao, stdin) != NULL)
+        nova->descricao[strcspn(nova->descricao, "\n")] = '\0';
+
+    if (*inicio == NULL)
+        *inicio = nova;
+    else
+    {
+        Tarefa *p = *inicio;
+        while (p->proximo != NULL)
+            p = p->proximo;
+        p->proximo = nova;
+    }
+    printf("Tarefa %d cadastrada.\n", nova->id);
+}
+
+void listar(Tarefa *inicio)
+{
+    if (inicio == NULL)
+    {
+        printf("Nenhuma tarefa.\n");
+        return;
+    }
+    for (Tarefa *p = inicio; p != NULL; p = p->proximo)
+        printf("[%c] %d - %s\n", p->concluida ? 'X' : ' ', p->id, p->descricao);
+}
+
+Tarefa *localizar(Tarefa *inicio, int id)
+{
+    for (Tarefa *p = inicio; p != NULL; p = p->proximo)
+        if (p->id == id)
+            return p;
+    return NULL;
+}
+
+void concluir(Tarefa *inicio, int id)
+{
+    Tarefa *t = localizar(inicio, id);
+    if (t == NULL)
+        printf("Tarefa nao encontrada.\n");
+    else
+    {
+        t->concluida = 1;
+        printf("Tarefa %d concluida.\n", id);
+    }
+}
+
+void remover(Tarefa **inicio, int id)
+{
+    Tarefa *ant = NULL, *p = *inicio;
+    while (p != NULL && p->id != id)
+    {
+        ant = p;
+        p = p->proximo;
+    }
+    if (p == NULL)
+    {
+        printf("Tarefa nao encontrada.\n");
+        return;
+    }
+    if (ant == NULL)
+        *inicio = p->proximo;
+    else
+        ant->proximo = p->proximo;
+    free(p);
+    printf("Tarefa %d removida.\n", id);
+}
+
+void liberarTudo(Tarefa **inicio)
+{
+    while (*inicio != NULL)
+    {
+        Tarefa *rem = *inicio;
+        *inicio = rem->proximo;
+        free(rem);
+    }
+}
+
+int main(void)
+{
+    Tarefa *lista = NULL;
+    int proximoId = 1, op, id;
+
+    do
+    {
+        printf("\n1-Cadastrar 2-Listar 3-Localizar 4-Concluir 5-Remover 0-Sair\nOpcao: ");
+        if (scanf("%d", &op) != 1)
+            break;
+        while (getchar() != '\n')
+            ;
+
+        switch (op)
+        {
+        case 1:
+            cadastrar(&lista, &proximoId);
+            break;
+        case 2:
+            listar(lista);
+            break;
+        case 3:
+        {
+            printf("ID: ");
+            scanf("%d", &id);
+            while (getchar() != '\n')
+                ;
+            Tarefa *t = localizar(lista, id);
+            if (t)
+                printf("[%c] %d - %s\n", t->concluida ? 'X' : ' ', t->id, t->descricao);
+            else
+                printf("Tarefa nao encontrada.\n");
+            break;
+        }
+        case 4:
+            printf("ID: ");
+            scanf("%d", &id);
+            while (getchar() != '\n')
+                ;
+            concluir(lista, id);
+            break;
+        case 5:
+            printf("ID: ");
+            scanf("%d", &id);
+            while (getchar() != '\n')
+                ;
+            remover(&lista, id);
+            break;
+        case 0:
+            break;
+        default:
+            printf("Opcao invalida.\n");
+        }
+    } while (op != 0);
+
+    liberarTudo(&lista);
+    return 0;
+}
 
